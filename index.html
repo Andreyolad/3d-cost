@@ -1,183 +1,81 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101827">
-  <title>3D Cost — калькулятор себестоимости</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root{--bg:#0d1420;--panel:#172233;--panel2:#1d2b40;--text:#f4f7fb;--muted:#9aabc0;--line:#2b3a50;--accent:#65d6a5;--accent2:#39b982;--danger:#ff8e8e;--radius:18px}
-    *{box-sizing:border-box} body{margin:0;background:linear-gradient(180deg,#101a2a 0,#0d1420 45%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:0 0 calc(28px + env(safe-area-inset-bottom))}
-    .app{max-width:760px;margin:auto;padding:18px 16px 30px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-    .brand{font-weight:850;letter-spacing:.08em;font-size:14px}.brand span{color:var(--accent)}.tag{font-size:11px;color:var(--accent);border:1px solid #347a62;padding:5px 9px;border-radius:99px}
-    h1{font-size:27px;line-height:1.12;margin:0 0 7px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0 0 20px;font-size:13px}
-    .tabs{display:flex;gap:7px;overflow:auto;padding-bottom:5px;margin-bottom:16px}.tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:10px 13px;border-radius:12px;white-space:nowrap;font-weight:650}.tab.active{background:#214536;border-color:#347a62;color:#c7ffe6}
-    .card{background:linear-gradient(145deg,var(--panel),#142031);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:13px;box-shadow:0 8px 24px #0002}
-    .card h2{font-size:16px;margin:0 0 13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}
-    label{font-size:12px;color:var(--muted)}input,select{width:100%;border:1px solid #34455d;background:#0e1928;color:var(--text);border-radius:11px;padding:12px 11px;font:inherit;min-width:0;outline:none}input:focus,select:focus{border-color:var(--accent)}
-    .hint{font-size:11px;color:#7f91a8}.result{background:linear-gradient(135deg,#183d32,#17352f);border:1px solid #347a62;border-radius:17px;padding:16px;margin:14px 0}
-    .result small{color:#b4d9ca}.total{font-size:34px;font-weight:850;letter-spacing:-.04em;margin:2px 0 10px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#ffffff0b;padding:10px;border-radius:11px}.stat span{display:block;color:#b4d9ca;font-size:11px}.stat b{font-size:16px}
-    .btn{border:0;border-radius:12px;padding:13px 15px;background:var(--accent);color:#082116;font-weight:800;font-size:14px;width:100%;cursor:pointer}.btn.secondary{background:#26374d;color:var(--text);border:1px solid #3a4b63}.btn.danger{background:#4a2930;color:#ffd9d9}.actions{display:flex;gap:9px;margin-top:12px}.actions .btn{flex:1}
-    .rowitem{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.rowitem:last-child{border:0}.rowitem strong{display:block}.rowitem small{color:var(--muted)}
-    .empty{color:var(--muted);text-align:center;padding:22px 10px}.hidden{display:none!important}.muted{color:var(--muted)}.pill{font-size:11px;padding:4px 8px;border-radius:99px;background:#24374c;color:#b8cce1}
-    .section-note{font-size:12px;color:var(--muted);margin:-5px 0 13px}.foot{color:#73849b;text-align:center;font-size:11px;margin:22px 0 0}
-    @media(min-width:600px){.app{padding-top:28px}.grid{gap:14px}.card{padding:20px}}
-  </style>
-</head>
-<body>
-<div class="app">
-  <div class="top"><div class="brand">3D <span>COST</span></div><div class="tag">ЛИЧНЫЙ КАЛЬКУЛЯТОР</div></div>
-  <h1>Себестоимость<br>3D-печати</h1>
-  <p class="sub">Считай расходы, планируй прибыль и сохраняй расчёты.</p>
-  <nav class="tabs">
-    <button class="tab active" data-tab="calc">Расчёт</button>
-    <button class="tab" data-tab="settings">Настройки</button>
-    <button class="tab" data-tab="materials">Материалы</button>
-    <button class="tab" data-tab="printers">Принтеры</button>
-    <button class="tab" data-tab="history">История</button>
-  </nav>
-
-  <main id="calc" class="view">
-    <section class="card">
-      <h2>Параметры изделия</h2>
-      <div class="grid">
-        <div class="field full"><label for="partName">Название изделия</label><input id="partName" placeholder="Например, держатель для телефона"></div>
-        <div class="field"><label for="weight">Вес модели, г</label><input id="weight" type="number" min="0" step="0.1" value="100"></div>
-        <div class="field"><label for="printHours">Время печати, ч</label><input id="printHours" type="number" min="0" step="0.1" value="3"></div>
-        <div class="field"><label for="waste">Запас / поддержка, %</label><input id="waste" type="number" min="0" step="1" value="5"></div>
-        <div class="field"><label for="postHours">Постобработка, мин</label><input id="postHours" type="number" min="0" step="1" value="0"></div>
-        <div class="field full"><label for="materialSelect">Материал</label><select id="materialSelect"></select></div>
-        <div class="field full"><label for="printerSelect">Принтер</label><select id="printerSelect"></select></div>
-      </div>
-    </section>
-    <section class="card">
-      <h2>Цена продажи</h2>
-      <div class="grid">
-        <div class="field"><label for="margin">Желаемая наценка, %</label><input id="margin" type="number" min="0" step="1" value="50"></div>
-        <div class="field"><label for="laborRate">Стоимость часа работы, ₽</label><input id="laborRate" type="number" min="0" step="1" value="0"></div>
-      </div>
-    </section>
-    <section class="result">
-      <small>СЕБЕСТОИМОСТЬ ИЗДЕЛИЯ</small>
-      <div class="total" id="totalCost">0 ₽</div>
-      <div class="stats">
-        <div class="stat"><span>Рекомендованная цена</span><b id="salePrice">0 ₽</b></div>
-        <div class="stat"><span>Прибыль</span><b id="profit">0 ₽</b></div>
-        <div class="stat"><span>Пластик</span><b id="plasticCost">0 ₽</b></div>
-        <div class="stat"><span>Электричество</span><b id="electricCost">0 ₽</b></div>
-        <div class="stat"><span>Амортизация</span><b id="depreciationCost">0 ₽</b></div>
-        <div class="stat"><span>Прочие расходы</span><b id="otherCost">0 ₽</b></div>
-      </div>
-    </section>
-    <div class="actions"><button class="btn" id="saveCalc">Сохранить расчёт</button><button class="btn secondary" id="printCalc">PDF / печать</button></div>
-    <p class="hint">Расчёт ориентировочный: фактическая мощность принтера и расход материала могут отличаться.</p>
-  </main>
-
-  <main id="settings" class="view hidden">
-    <section class="card"><h2>Общие расходы</h2><p class="section-note">Эти значения применяются ко всем новым расчётам.</p>
-      <div class="grid">
-        <div class="field"><label for="electricity">Электричество, ₽/кВт⋅ч</label><input id="electricity" type="number" min="0" step="0.01"></div>
-        <div class="field"><label for="maintenance">Обслуживание, ₽/час печати</label><input id="maintenance" type="number" min="0" step="0.01"></div>
-        <div class="field"><label for="packaging">Упаковка, ₽/изделие</label><input id="packaging" type="number" min="0" step="1"></div>
-        <div class="field"><label for="misc">Прочие расходы, ₽/изделие</label><input id="misc" type="number" min="0" step="1"></div>
-      </div>
-      <div style="margin-top:14px"><button class="btn" id="saveSettings">Сохранить настройки</button></div>
-    </section>
-  </main>
-
-  <main id="materials" class="view hidden">
-    <section class="card"><h2>Добавить материал</h2><div class="grid">
-      <div class="field"><label for="matName">Название</label><input id="matName" placeholder="PLA"></div>
-      <div class="field"><label for="matPrice">Цена за кг, ₽</label><input id="matPrice" type="number" min="0" placeholder="1500"></div>
-    </div><div style="margin-top:12px"><button class="btn" id="addMaterial">Добавить материал</button></div></section>
-    <section class="card"><h2>Мои материалы</h2><div id="materialsList"></div></section>
-  </main>
-
-  <main id="printers" class="view hidden">
-    <section class="card"><h2>Добавить принтер</h2><div class="grid">
-      <div class="field full"><label for="printerName">Название</label><input id="printerName" placeholder="Мой принтер"></div>
-      <div class="field"><label for="power">Средняя мощность, Вт</label><input id="power" type="number" min="0" placeholder="150"></div>
-      <div class="field"><label for="printerPrice">Цена принтера, ₽</label><input id="printerPrice" type="number" min="0" placeholder="50000"></div>
-      <div class="field"><label for="printerLife">Ресурс, часов печати</label><input id="printerLife" type="number" min="1" placeholder="5000"></div>
-      <div class="field"><label for="depreciationMode">Амортизация</label><select id="depreciationMode"><option value="resource">По ресурсу</option><option value="fixed">Фиксированная ставка</option><option value="combined">Комбинированная</option></select></div>
-      <div class="field full"><label for="hourlyDepreciation">Фиксированная ставка, ₽/час</label><input id="hourlyDepreciation" type="number" min="0" step="0.01" value="0"><span class="hint">Используется в режимах «Фиксированная ставка» и «Комбинированная».</span></div>
-    </div><div style="margin-top:12px"><button class="btn" id="addPrinter">Добавить принтер</button></div></section>
-    <section class="card"><h2>Мои принтеры</h2><div id="printersList"></div></section>
-  </main>
-
-  <main id="history" class="view hidden">
-    <section class="card"><h2>Сохранённые расчёты</h2><div id="historyList"></div><div style="margin-top:12px"><button class="btn secondary" id="exportHistory">Экспорт истории CSV</button></div></section>
-  </main>
-  <p class="foot">3D COST · Данные пока хранятся на этом устройстве</p>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><title>3D Cost 0.4</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--text:#eef4ff;--muted:#9aabc3;--line:#293952;--accent:#65d6a5;--blue:#77a9ff;--danger:#ff8c8c}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0d1728,#09111e);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:18px 14px 90px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.brand{font-size:24px;font-weight:850;letter-spacing:-.7px}.brand span{color:var(--accent)}.ver{color:var(--muted);font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;padding:5px 0 14px;scrollbar-width:none}nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:10px 13px;border-radius:12px;font-weight:650}nav button.active{background:var(--accent);border-color:var(--accent);color:#082116}
+.page{display:none}.page.active{display:block}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px}.card h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{margin-bottom:10px}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:#0d1727;color:var(--text);padding:11px;font:inherit;min-width:0}.field textarea{min-height:70px}.btn{border:0;border-radius:11px;background:var(--accent);color:#062116;padding:12px 14px;font-weight:800;font-size:14px}.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.btn.danger{background:#542d39;color:#ffdce2}.actions{display:flex;gap:8px;flex-wrap:wrap}.metric{background:var(--panel2);padding:13px;border-radius:13px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{font-size:20px;display:block;margin-top:4px}.total{font-size:30px;color:var(--accent);font-weight:850}.muted{color:var(--muted)}.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.item{background:var(--panel2);padding:12px;border-radius:12px;margin:8px 0}.itemhead{display:flex;justify-content:space-between;gap:10px;font-weight:700}.pill{font-size:11px;color:var(--accent)}.hint{color:var(--muted);font-size:12px;line-height:1.5}.hidden{display:none!important}.report{background:#fff;color:#111;padding:20px;border-radius:12px}.empty{text-align:center;color:var(--muted);padding:24px}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.brand{font-size:22px}.metric strong{font-size:18px}}
+@media print{body{background:#fff;color:#111}.top,nav,.no-print{display:none!important}main{padding:0;max-width:none}.page{display:none!important}#report.page{display:block!important}.card{background:#fff;color:#111;border:0;padding:0}.report{border:0}.muted,.hint{color:#555}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">3D <span>Cost</span></div><div class="ver">версия 0.4 · калькулятор печати</div></div><div class="ver" id="tgstatus">Локальный режим</div></header>
+<nav class="no-print">
+<button class="active" data-tab="calc">Расчёт</button><button data-tab="orders">Заказы</button><button data-tab="reports">Отчёты / PDF</button><button data-tab="settings">Настройки</button><button data-tab="backup">Резервная копия</button>
+</nav>
+<section id="calc" class="page active">
+<div class="card"><h2>Параметры печати</h2>
+<div class="grid">
+<div class="field"><label>Название модели</label><input id="model" placeholder="Например, держатель"></div>
+<div class="field"><label>Материал</label><select id="material"><option value="PLA">PLA</option><option value="PETG">PETG</option><option value="ABS">ABS</option><option value="TPU">TPU</option><option value="Другое">Другое</option></select></div>
+<div class="field"><label>Масса модели, г</label><input id="grams" type="number" min="0" value="100"></div>
+<div class="field"><label>Отходы / поддержки, %</label><input id="waste" type="number" min="0" value="5"></div>
+<div class="field"><label>Цена катушки, ₽</label><input id="spool" type="number" min="0" value="1500"></div>
+<div class="field"><label>Вес катушки, г</label><input id="spoolWeight" type="number" min="1" value="1000"></div>
+<div class="field"><label>Время печати, часов</label><input id="hours" type="number" min="0" step=".1" value="5"></div>
+<div class="field"><label>Мощность, Вт</label><input id="watts" type="number" min="0" value="120"></div>
+<div class="field"><label>Тариф, ₽/кВт·ч</label><input id="tariff" type="number" min="0" step=".01" value="7"></div>
+<div class="field"><label>Цена принтера, ₽</label><input id="printerPrice" type="number" min="0" value="11999"></div>
+<div class="field"><label>Ресурс принтера, ч</label><input id="life" type="number" min="1" value="5000"></div>
+<div class="field"><label>Обслуживание, ₽/час</label><input id="maintenance" type="number" min="0" step=".01" value="0"></div>
+<div class="field"><label>Постобработка, минут</label><input id="laborMin" type="number" min="0" value="0"></div>
+<div class="field"><label>Ставка труда, ₽/час</label><input id="laborRate" type="number" min="0" value="0"></div>
+<div class="field"><label>Упаковка и прочее, ₽</label><input id="extras" type="number" min="0" value="0"></div>
+<div class="field"><label>Наценка, %</label><input id="markup" type="number" min="0" value="30"></div>
 </div>
+<div class="actions"><button class="btn" id="calcBtn">Рассчитать</button><button class="btn secondary" id="saveOrderBtn">Сохранить как заказ</button></div></div>
+<div class="card"><h2>Результат расчёта</h2><div class="total" id="cost">0 ₽</div><div class="grid" style="margin-top:10px">
+<div class="metric"><small>Цена продажи</small><strong id="sale">0 ₽</strong></div><div class="metric"><small>Прибыль</small><strong id="profit">0 ₽</strong></div>
+<div class="metric"><small>Пластик</small><strong id="plasticCost">0 ₽</strong></div><div class="metric"><small>Электричество</small><strong id="powerCost">0 ₽</strong></div>
+<div class="metric"><small>Амортизация</small><strong id="deprCost">0 ₽</strong></div><div class="metric"><small>Наценка</small><strong id="markupShown">30%</strong></div></div>
+<p class="hint" id="breakdown"></p></div></section>
+<section id="orders" class="page"><div class="card"><h2>Журнал заказов</h2><p class="hint">Заказы сохраняются на этом устройстве. Статус можно менять, а данные — выгрузить в резервную копию.</p><div id="orderList"></div></div></section>
+<section id="reports" class="page"><div class="card"><h2>Отчёты</h2><div class="grid">
+<div class="metric"><small>Всего заказов</small><strong id="rCount">0</strong></div><div class="metric"><small>Выручка по заказам</small><strong id="rRevenue">0 ₽</strong></div><div class="metric"><small>Расчётная себестоимость</small><strong id="rCosts">0 ₽</strong></div><div class="metric"><small>Расчётная прибыль</small><strong id="rProfit">0 ₽</strong></div></div>
+<div class="actions no-print" style="margin-top:14px"><button class="btn" id="pdfBtn">Печать / сохранить PDF</button><button class="btn secondary" id="csvBtn">Экспорт CSV</button></div></div>
+<div class="card report" id="report"><h2>3D Cost — отчёт</h2><p id="reportDate"></p><div id="reportBody"></div><p>Сформировано приложением 3D Cost 0.4</p></div></section>
+<section id="settings" class="page"><div class="card"><h2>Настройки по умолчанию</h2>
+<div class="grid"><div class="field"><label>Тариф электроэнергии, ₽/кВт·ч</label><input id="sTariff" type="number" value="7"></div><div class="field"><label>Мощность принтера, Вт</label><input id="sWatts" type="number" value="120"></div><div class="field"><label>Цена принтера, ₽</label><input id="sPrice" type="number" value="11999"></div><div class="field"><label>Ресурс принтера, часов</label><input id="sLife" type="number" value="5000"></div><div class="field"><label>Наценка по умолчанию, %</label><input id="sMarkup" type="number" value="30"></div></div><button class="btn" id="saveSettings">Сохранить настройки</button></div>
+<div class="card"><h2>Синхронизация</h2><p class="hint">В этой версии нет серверного аккаунта и облачной базы. Чтобы перенести данные на другое устройство, используй «Резервная копия»: экспортируй файл на старом устройстве и импортируй на новом. Автоматическая облачная синхронизация потребует отдельного backend и авторизации.</p></div></section>
+<section id="backup" class="page"><div class="card"><h2>Резервное копирование</h2><p class="hint">Экспорт включает настройки и журнал заказов. Храни файл в надёжном месте. Импорт заменит текущие локальные данные.</p><div class="actions"><button class="btn" id="exportBtn">Скачать резервную копию</button><label class="btn secondary" for="importFile">Импортировать файл</label><input class="hidden" id="importFile" type="file" accept="application/json"></div><p class="hint" id="backupMsg"></p></div></section>
+</main>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const defaults = {
-    settings:{electricity:8,maintenance:2,packaging:20,misc:0},
-    materials:[{id:1,name:"PLA",price:1500},{id:2,name:"PETG",price:1800},{id:3,name:"ABS",price:1700}],
-    printers:[{id:1,name:"Мой принтер",power:150,price:50000,life:5000}],
-    history:[]
-  };
-  let db;
-  try { db = JSON.parse(localStorage.getItem("3dcost-db")) || structuredClone(defaults); }
-  catch(e) { db = structuredClone(defaults); }
-  db.printers = (db.printers||[]).map(p=>({...p,depreciationMode:p.depreciationMode||"resource",hourlyRate:Number(p.hourlyRate)||0}));
-  const persist = () => localStorage.setItem("3dcost-db", JSON.stringify(db));
-  const num = id => Math.max(0, Number($(id).value) || 0);
-  const rub = n => new Intl.NumberFormat("ru-RU",{style:"currency",currency:"RUB",maximumFractionDigits:2}).format(n);
-  const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  function populate(){
-    $("materialSelect").innerHTML=db.materials.map(m=>`<option value="${m.id}">${esc(m.name)} — ${rub(m.price)}/кг</option>`).join("");
-    $("printerSelect").innerHTML=db.printers.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
-    $("electricity").value=db.settings.electricity;$("maintenance").value=db.settings.maintenance;
-    $("packaging").value=db.settings.packaging;$("misc").value=db.settings.misc;
-    renderLists();calculate();
-  }
-  function calculate(){
-    const m=db.materials.find(x=>x.id==$("materialSelect").value)||db.materials[0]||{price:0};
-    const p=db.printers.find(x=>x.id==$("printerSelect").value)||db.printers[0]||{power:0,price:0,life:1};
-    const grams=num("weight")*(1+num("waste")/100), hours=num("printHours");
-    const plastic=grams/1000*m.price;
-    const electric=(p.power/1000)*hours*db.settings.electricity;
-    const resourceDepreciation=(p.price/Math.max(1,p.life))*hours;
-    const fixedDepreciation=(Number(p.hourlyRate)||0)*hours;
-    const mode=p.depreciationMode||"resource";
-    const depreciation=mode==="fixed" ? fixedDepreciation : mode==="combined" ? resourceDepreciation+fixedDepreciation : resourceDepreciation;
-    const maintenance=db.settings.maintenance*hours;
-    const labor=(num("postHours")/60)*num("laborRate");
-    const other=db.settings.packaging+db.settings.misc+maintenance+labor;
-    const total=plastic+electric+depreciation+other;
-    const sale=total*(1+num("margin")/100), profit=sale-total;
-    $("totalCost").textContent=rub(total);$("salePrice").textContent=rub(sale);$("profit").textContent=rub(profit);
-    $("plasticCost").textContent=rub(plastic);$("electricCost").textContent=rub(electric);
-    $("depreciationCost").textContent=rub(depreciation);$("otherCost").textContent=rub(other);
-    return {material:m,printer:p,grams,hours,plastic,electric,depreciation,other,total,sale,profit};
-  }
-  function renderLists(){
-    $("materialsList").innerHTML=db.materials.map(m=>`<div class="rowitem"><div><strong>${esc(m.name)}</strong><small>${rub(m.price)} за кг</small></div><button class="btn danger" style="width:auto;padding:8px 11px" data-delmat="${m.id}">Удалить</button></div>`).join("")||'<div class="empty">Материалов пока нет</div>';
-    $("printersList").innerHTML=db.printers.map(p=>`<div class="rowitem"><div><strong>${esc(p.name)}</strong><small>${p.power} Вт · ${rub(p.price)} · ресурс ${p.life} ч · ${{resource:"по ресурсу",fixed:"фиксированная",combined:"комбинированная"}[p.depreciationMode||"resource"]} · ${rub(p.hourlyRate||0)}/ч</small></div><button class="btn danger" style="width:auto;padding:8px 11px" data-delprinter="${p.id}">Удалить</button></div>`).join("")||'<div class="empty">Принтеров пока нет</div>';
-    $("historyList").innerHTML=db.history.slice().reverse().map(h=>`<div class="rowitem"><div><strong>${esc(h.name)}</strong><small>${new Date(h.date).toLocaleString("ru-RU")} · ${h.weight} г · ${h.hours} ч</small></div><div style="text-align:right"><strong>${rub(h.total)}</strong><small>Продажа: ${rub(h.sale)}</small></div></div>`).join("")||'<div class="empty">Сохранённых расчётов пока нет</div>';
-  }
-  document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
-    document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));
-  }));
-  ["weight","printHours","waste","postHours","margin","laborRate","materialSelect","printerSelect"].forEach(id=>$(id).addEventListener("input",calculate));
-  $("saveSettings").onclick=()=>{db.settings={electricity:num("electricity"),maintenance:num("maintenance"),packaging:num("packaging"),misc:num("misc")};persist();calculate();alert("Настройки сохранены");};
-  $("addMaterial").onclick=()=>{const name=$("matName").value.trim(),price=Number($("matPrice").value);if(!name||!Number.isFinite(price)||price<0)return alert("Укажите название и корректную цену");db.materials.push({id:Date.now(),name,price});$("matName").value="";$("matPrice").value="";persist();populate();};
-  $("addPrinter").onclick=()=>{const name=$("printerName").value.trim(),power=Number($("power").value),price=Number($("printerPrice").value),life=Number($("printerLife").value),depreciationMode=$("depreciationMode").value,hourlyRate=Number($("hourlyDepreciation").value)||0;if(!name||power<0||price<0||life<=0||hourlyRate<0||![power,price,life,hourlyRate].every(Number.isFinite))return alert("Проверьте параметры принтера");db.printers.push({id:Date.now(),name,power,price,life,depreciationMode,hourlyRate});$("printerName").value="";$("hourlyDepreciation").value="0";persist();populate();};
-  document.addEventListener("click",e=>{
-    if(e.target.dataset.delmat){if(db.materials.length<2)return alert("Нужен хотя бы один материал");db.materials=db.materials.filter(x=>x.id!=e.target.dataset.delmat);persist();populate();}
-    if(e.target.dataset.delprinter){if(db.printers.length<2)return alert("Нужен хотя бы один принтер");db.printers=db.printers.filter(x=>x.id!=e.target.dataset.delprinter);persist();populate();}
-  });
-  $("saveCalc").onclick=()=>{const c=calculate();db.history.push({date:new Date().toISOString(),name:$("partName").value.trim()||"Изделие без названия",weight:num("weight"),hours:num("printHours"),total:c.total,sale:c.sale,profit:c.profit,material:c.material.name,printer:c.printer.name});persist();renderLists();alert("Расчёт сохранён в истории");};
-  $("printCalc").onclick=()=>window.print();
-  $("exportHistory").onclick=()=>{const rows=[["Дата","Название","Вес, г","Время, ч","Себестоимость, ₽","Цена продажи, ₽","Прибыль, ₽"],...db.history.map(h=>[h.date,h.name,h.weight,h.hours,h.total.toFixed(2),h.sale.toFixed(2),h.profit.toFixed(2)])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="3d-cost-history.csv";a.click();URL.revokeObjectURL(a.href);};
-  const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#101a2a");tg.setBackgroundColor("#0d1420");}catch(e){}}
-  populate();
-})();
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id), KEY='3dcost_v04_data';
+let data={settings:{tariff:7,watts:120,price:11999,life:5000,markup:30},orders:[]}, result={};
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object')data={...data,...x,settings:{...data.settings,...(x.settings||{})}}}catch(e){}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));}
+function num(id){return Math.max(0,Number($(id).value)||0)}
+function rub(n){return (Number(n)||0).toLocaleString('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2})}
+function calc(){let grams=num('grams')*(1+num('waste')/100), plastic=grams*num('spool')/Math.max(1,num('spoolWeight')), power=num('hours')*num('watts')/1000*num('tariff'), depr=num('hours')*num('printerPrice')/Math.max(1,num('life')), maint=num('hours')*num('maintenance'), labor=num('laborMin')/60*num('laborRate'), total=plastic+power+depr+maint+labor+num('extras'), sale=total*(1+num('markup')/100);result={model:$('model').value||'Без названия',material:$('material').value,grams,waste:num('waste'),hours:num('hours'),plastic,power,depr,maint,labor,extras:num('extras'),total,sale,profit:sale-total,markup:num('markup'),date:new Date().toISOString()};$('cost').textContent=rub(total);$('sale').textContent=rub(sale);$('profit').textContent=rub(sale-total);$('plasticCost').textContent=rub(plastic);$('powerCost').textContent=rub(power);$('deprCost').textContent=rub(depr);$('markupShown').textContent=num('markup')+'%';$('breakdown').textContent=`Пластик ${rub(plastic)} · электричество ${rub(power)} · амортизация ${rub(depr)} · обслуживание ${rub(maint)} · труд ${rub(labor)} · прочее ${rub(num('extras'))}`;return result}
+function renderOrders(){let el=$('orderList');if(!data.orders.length){el.innerHTML='<div class="empty">Заказов пока нет. Рассчитай модель и нажми «Сохранить как заказ».</div>';return}el.innerHTML=data.orders.slice().reverse().map(o=>`<div class="item"><div class="itemhead"><span>${esc(o.model)}</span><span>${rub(o.sale)}</span></div><div class="hint">${new Date(o.date).toLocaleString('ru-RU')} · ${esc(o.material)} · себестоимость ${rub(o.total)} · прибыль ${rub(o.profit)}</div><div class="actions" style="margin-top:8px"><select aria-label="Статус" onchange="setStatus('${o.id}',this.value)"><option ${o.status==='Новый'?'selected':''}>Новый</option><option ${o.status==='В работе'?'selected':''}>В работе</option><option ${o.status==='Готов'?'selected':''}>Готов</option><option ${o.status==='Выдан'?'selected':''}>Выдан</option></select><button class="btn danger" onclick="deleteOrder('${o.id}')">Удалить</button></div></div>`).join('')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.setStatus=(id,status)=>{let o=data.orders.find(x=>x.id===id);if(o){o.status=status;persist();renderAll()}};window.deleteOrder=id=>{if(confirm('Удалить заказ?')){data.orders=data.orders.filter(x=>x.id!==id);persist();renderAll()}}
+function renderReports(){let a=data.orders;let sum=k=>a.reduce((s,o)=>s+(Number(o[k])||0),0);$('rCount').textContent=a.length;$('rRevenue').textContent=rub(sum('sale'));$('rCosts').textContent=rub(sum('total'));$('rProfit').textContent=rub(sum('profit'));$('reportDate').textContent='Дата формирования: '+new Date().toLocaleString('ru-RU');$('reportBody').innerHTML=`<p>Количество заказов: ${a.length}</p><p>Выручка: ${rub(sum('sale'))}</p><p>Себестоимость: ${rub(sum('total'))}</p><p>Расчётная прибыль: ${rub(sum('profit'))}</p><hr>${a.map(o=>`<p><b>${esc(o.model)}</b> — ${rub(o.sale)} · ${esc(o.status||'Новый')} · ${new Date(o.date).toLocaleDateString('ru-RU')}</p>`).join('')}`}
+function renderAll(){renderOrders();renderReports()}
+function saveOrder(){let r=result.total===undefined?calc():result;data.orders.push({...r,id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),status:'Новый'});persist();renderAll();alert('Заказ сохранён')}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='reports')renderReports()});
+$('calcBtn').onclick=calc;$('saveOrderBtn').onclick=()=>{calc();saveOrder()};
+$('saveSettings').onclick=()=>{data.settings={tariff:num('sTariff'),watts:num('sWatts'),price:num('sPrice'),life:Math.max(1,num('sLife')),markup:num('sMarkup')};persist();$('tariff').value=data.settings.tariff;$('watts').value=data.settings.watts;$('printerPrice').value=data.settings.price;$('life').value=data.settings.life;$('markup').value=data.settings.markup;alert('Настройки сохранены')};
+function download(name,content,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('exportBtn').onclick=()=>{download('3d-cost-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({version:'0.4',exportedAt:new Date().toISOString(),...data},null,2),'application/json');$('backupMsg').textContent='Резервная копия подготовлена.'};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.orders)||!x.settings)throw Error();if(!confirm('Импорт заменит текущие настройки и заказы. Продолжить?'))return;data={settings:{...data.settings,...x.settings},orders:x.orders};persist();renderAll();$('backupMsg').textContent='Данные импортированы.'}catch(err){alert('Не удалось прочитать резервную копию 3D Cost.')}e.target.value=''};
+$('pdfBtn').onclick=()=>{renderReports();document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('report').scrollIntoView();window.print()};
+$('csvBtn').onclick=()=>{let rows=[['Модель','Материал','Дата','Статус','Себестоимость','Цена продажи','Прибыль'],...data.orders.map(o=>[o.model,o.material,o.date,o.status||'Новый',o.total,o.sale,o.profit])];download('3d-cost-orders.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')};
+load();$('sTariff').value=data.settings.tariff;$('sWatts').value=data.settings.watts;$('sPrice').value=data.settings.price;$('sLife').value=data.settings.life;$('sMarkup').value=data.settings.markup;$('tariff').value=data.settings.tariff;$('watts').value=data.settings.watts;$('printerPrice').value=data.settings.price;$('life').value=data.settings.life;$('markup').value=data.settings.markup;
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();$('tgstatus').textContent='Telegram Mini App'}calc();renderAll();
+</script></body></html>
